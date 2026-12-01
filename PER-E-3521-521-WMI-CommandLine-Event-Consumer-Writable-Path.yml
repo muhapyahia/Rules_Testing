@@ -1,0 +1,57 @@
+title: WMI Command Line Event Consumer Writable Path
+id: 7f4d1b68-3521-4a51-bb73-000000003521
+status: experimental
+description: >-
+  Detects creation of a WMI permanent event consumer whose destination (command line or
+  script body) points into a user-writable directory. ATT&CK T1546.003 documents that WMI
+  can install event filters, providers, consumers and bindings that execute code when a
+  defined event occurs, that execution is proxied by the WMI Provider Host and may result in
+  elevated SYSTEM privileges, and that CommandLineEventConsumer and
+  ActiveScriptEventConsumer are the high-risk consumer classes. Consumers that reference
+  C:\Users\Public, AppData, ProgramData or Temp are inconsistent with vendor-installed
+  subscriptions and are the strongest subscription-side signal of APT29-style persistence.
+references:
+  - https://attack.mitre.org/techniques/T1546/003/
+  - https://attack.mitre.org/campaigns/C0024/
+  - https://attack.mitre.org/techniques/T1047/
+  - https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon
+author: EagleEye AI Researcher (derived from topic-t1047-windows-management-instrumentation-wmi--2026-11-30)
+date: 2026/12/01
+logsource:
+  category: wmi_event
+  product: windows
+  definition: >-
+    Requires WMI event subscription telemetry (Sysmon Event IDs 19, 20 and 21 capturing
+    WmiEventFilter, WmiEventConsumer and WmiEventConsumerToFilter activity). Fields used are
+    Consumer and Destination.
+detection:
+  selection_consumer:
+    Consumer|contains:
+      - 'CommandLineEventConsumer'
+      - 'ActiveScriptEventConsumer'
+  selection_destination:
+    Destination|contains:
+      - '\\Users\\Public'
+      - '\\AppData\\'
+      - '\\ProgramData\\'
+      - '\\Windows\\Temp'
+      - '\\Temp\\'
+      - '%TEMP%'
+      - '%APPDATA%'
+      - '%PUBLIC%'
+  condition: selection_consumer and selection_destination
+falsepositives:
+  - Monitoring or management products that deploy script consumers from ProgramData during installation.
+  - Lab or test systems where administrators register WMI consumers by hand.
+level: high
+useCase: "Host Infection - Persistence Activity"
+tags:
+  - attack.persistence
+  - attack.privilege-escalation
+  - attack.t1546.003
+fields:
+  - Consumer
+  - Destination
+  - Name
+  - User
+  - Computer

@@ -1,0 +1,66 @@
+title: WMI Event Filter Boot Trigger Script Consumer
+id: c8e6d027-3522-4b62-9c84-000000003522
+status: experimental
+Deployment Status: Not Deployable
+Reason: Related WMI persistence activity is partially covered by the previously reviewed WMI Command Line Event Consumer Writable Path rule.
+description: >-
+  Detects a WMI event subscription that combines a system-boot, wall-clock or user-logon
+  trigger with a consumer that launches rundll32.exe or a script host. ATT&CK records that
+  APT29 used a WMI event filter to invoke a command-line event consumer at system boot time
+  to launch a backdoor with rundll32.exe during the SolarWinds Compromise, and that WMI
+  subscription triggers commonly include wall-clock time, user login and computer uptime.
+  Because subscription execution is proxied by the WMI Provider Host, this mechanism can run
+  arbitrary payloads at SYSTEM integrity on every boot without any service or scheduled task
+  artefact.
+references:
+  - https://attack.mitre.org/techniques/T1546/003/
+  - https://attack.mitre.org/campaigns/C0024/
+  - https://attack.mitre.org/groups/G0016/
+  - https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon
+author: EagleEye AI Researcher (derived from topic-t1047-windows-management-instrumentation-wmi--2026-11-30)
+date: 2026/12/01
+logsource:
+  category: wmi_event
+  product: windows
+  definition: >-
+    Requires WMI event subscription telemetry (Sysmon Event IDs 19, 20 and 21). Fields used
+    are Query, Consumer and Destination.
+detection:
+  selection_trigger:
+    Query|contains:
+      - 'Win32_ComputerSystem'
+      - 'Win32_OperatingSystem'
+      - 'Win32_LocalTime'
+      - 'Win32_LogonSession'
+      - 'SystemUpTime'
+      - 'TimerId'
+  selection_consumer:
+    Consumer|contains:
+      - 'CommandLineEventConsumer'
+      - 'ActiveScriptEventConsumer'
+  selection_payload:
+    Destination|contains:
+      - 'rundll32'
+      - 'wscript'
+      - 'cscript'
+      - 'mshta'
+      - 'powershell'
+      - 'regsvr32'
+      - 'certutil'
+  condition: selection_trigger and selection_consumer and selection_payload
+falsepositives:
+  - Legitimate management or monitoring products that register boot-time or logon-time WMI consumers which call script hosts.
+  - Administrative inventory scripts registered as permanent WMI subscriptions.
+level: critical
+useCase: "Host Infection - Persistence Activity"
+tags:
+  - attack.persistence
+  - attack.privilege-escalation
+  - attack.t1546.003
+fields:
+  - Query
+  - Consumer
+  - Destination
+  - Name
+  - User
+  - Computer
